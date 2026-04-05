@@ -1057,25 +1057,31 @@ summary via Telegram. Keep it under 200 words." \
 
 > **Important:** systemd does NOT expand `$USER` or other shell variables.
 > Replace `<USERNAME>` with the actual username when scaffolding these files.
+>
+> **Why `script -qfc`?** systemd runs services without a TTY. Claude Code
+> detects this and falls into print mode (requiring `-p` with a prompt).
+> Wrapping with `script` provides a pseudo-TTY so Claude runs in
+> interactive mode, which is required for the Telegram channel to work.
+> The `PATH` environment line is also required since systemd doesn't
+> read `.bashrc`.
 
 ```ini
 [Unit]
 Description=Claude Code Telegram Channel Session
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
 Type=simple
 User=<USERNAME>
+Environment=PATH=/home/<USERNAME>/.local/bin:/home/<USERNAME>/.bun/bin:/usr/local/bin:/usr/bin:/bin
 EnvironmentFile=/home/<USERNAME>/.env
 WorkingDirectory=/home/<USERNAME>/workspace
-ExecStart=/home/<USERNAME>/.local/bin/claude \
-  --channels plugin:telegram@claude-plugins-official \
-  --dangerously-skip-permissions
+ExecStart=/bin/bash -c "script -qfc 'claude --channels plugin:telegram@claude-plugins-official --dangerously-skip-permissions' /dev/null"
 Restart=on-failure
 RestartSec=30
-StartLimitIntervalSec=300
-StartLimitBurst=5
 StandardOutput=append:/home/<USERNAME>/workspace/automations/logs/session.log
 StandardError=append:/home/<USERNAME>/workspace/automations/logs/session-error.log
 
