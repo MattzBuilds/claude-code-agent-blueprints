@@ -1301,6 +1301,10 @@ claude --version
 ```bash
 curl -fsSL https://bun.sh/install | bash
 echo 'export PATH="$HOME/.bun/bin:$PATH"' >> ~/.bashrc
+
+# Add a convenience alias for launching the agent
+echo 'alias claude-agent="cd ~/workspace && claude --channels plugin:telegram@claude-plugins-official --dangerously-skip-permissions"' >> ~/.bashrc
+
 source ~/.bashrc
 bun --version
 ```
@@ -1450,16 +1454,23 @@ Telegram bot polling — without this flag, the bot token is saved but
 the bot is not listening for messages.
 
 ```bash
-cd ~/workspace
-claude --channels plugin:telegram@claude-plugins-official
+claude-agent
 ```
+
+> This alias (added during setup) runs:
+> `cd ~/workspace && claude --channels plugin:telegram@claude-plugins-official --dangerously-skip-permissions`
+
+**Always use `claude-agent` to launch**, not bare `claude`. Without
+`--channels`, the bot won't receive messages. Without
+`--dangerously-skip-permissions`, MCP notifications get blocked by
+permission prompts that nobody is there to approve.
 
 You should see a green line:
 `Listening for channel messages from: plugin:telegram@claude-plugins-official`
 
 **If it says "plugin not installed"** — you skipped `/reload-plugins` in
 Phase 1. Exit, run `claude` without the flag, do `/reload-plugins`, exit
-again, and retry with `--channels`.
+again, and retry with `claude-agent`.
 
 Now pair your Telegram account:
 
@@ -1485,9 +1496,11 @@ sudo systemctl enable --now claude-session.service
 ### Gotchas
 
 - **Requires Bun**, not Node.js — the plugin uses Bun as its runtime
-- **Two-phase setup is mandatory** — configure in normal session, then
-  relaunch with `--channels`. Skipping the relaunch is the #1 reason the
-  bot appears unresponsive.
+- **Always use `claude-agent`, never bare `claude`** — without `--channels`
+  and `--dangerously-skip-permissions`, the bot receives messages but can't
+  deliver responses. This is the #1 cause of "typing then stops."
+- **Two-phase setup is mandatory** — configure in normal session (bare
+  `claude`), then relaunch with `claude-agent` for production use.
 - **No `permissions.allow` lists anywhere** — this is the #2 reason the bot
   appears unresponsive. An allow list in ANY `settings.json` (global,
   workspace, or `settings.local.json`) acts as a whitelist. The Telegram
